@@ -392,8 +392,8 @@ let plan = [];
 let history = [];
 try{ plan = JSON.parse(localStorage.getItem('gymplan_v4_plan')||'null') || JSON.parse(JSON.stringify(DEFAULT_DAYS)); }catch(e){ plan = JSON.parse(JSON.stringify(DEFAULT_DAYS)); }
 try{ history = JSON.parse(localStorage.getItem('gymplan_v4_history')||'[]'); }catch(e){}
-function savePlan(){ try{ localStorage.setItem('gymplan_v4_plan', JSON.stringify(plan)); }catch(e){} }
-function saveHistory(){ try{ localStorage.setItem('gymplan_v4_history', JSON.stringify(history)); }catch(e){} }
+async function savePlan(){ try{ localStorage.setItem('gymplan_v4_plan', JSON.stringify(plan)); }catch(e){} await cloudSave(plan,history); }
+async function saveHistory(){ try{ localStorage.setItem('gymplan_v4_history', JSON.stringify(history)); }catch(e){} await cloudSave(plan,history); }
 
 function showTab(t,btn){
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
@@ -695,12 +695,16 @@ function renderProgress(){
   });
 }
 
-// ─── INIT ────────────────────────────────────────────────────────────────────
 (async()=>{
 const data=await cloudLoad();
-if(data){ if(data.plan) plan=data.plan; if(data.history) history=data.history; }
-renderHistory();
+if(data){
+ if(data.plan) plan=data.plan;
+ if(data.history) history=data.history;
+}
 })();
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+renderHistory();
 </script>
 </body>
 </html>
