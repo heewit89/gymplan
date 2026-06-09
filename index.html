@@ -1,10 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-<meta http-equiv="Pragma" content="no-cache" />
-<meta http-equiv="Expires" content="0" />
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>My Gym Plan</title>
@@ -325,6 +321,42 @@ input,textarea,select{font-family:'DM Sans',sans-serif;}
   </div>
 </div>
 
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA6GOaxmS3oNdbLevTLEma9MAs4yzBaHXE",
+  authDomain: "gym-tracker-5a701.firebaseapp.com",
+  projectId: "gym-tracker-5a701",
+  storageBucket: "gym-tracker-5a701.firebasestorage.app",
+  messagingSenderId: "1039122388177",
+  appId: "1:1039122388177:web:3af621f83c3bd570a3a1f0"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+async function cloudSave(plan, history){
+  try{
+    await db.collection("gymdata").doc("main").set({
+      plan: plan,
+      history: history,
+      updatedAt: Date.now()
+    });
+  }catch(e){ console.error("Cloud save failed", e); }
+}
+
+async function cloudLoad(){
+  try{
+    const snap = await db.collection("gymdata").doc("main").get();
+    return snap.exists ? snap.data() : null;
+  }catch(e){
+    console.error("Cloud load failed", e);
+    return null;
+  }
+}
+</script>
+
 <script>
 // ─── DEFAULT PLAN ────────────────────────────────────────────────
 const DEFAULT_DAYS = [
@@ -375,8 +407,8 @@ let history = [];
 try { plan = JSON.parse(localStorage.getItem('gymplan_v3_plan') || 'null') || JSON.parse(JSON.stringify(DEFAULT_DAYS)); } catch(e){ plan = JSON.parse(JSON.stringify(DEFAULT_DAYS)); }
 try { history = JSON.parse(localStorage.getItem('gymplan_v3_history') || '[]'); } catch(e){}
 
-function savePlan(){ try{ localStorage.setItem('gymplan_v3_plan', JSON.stringify(plan)); }catch(e){} }
-function saveHistory(){ try{ localStorage.setItem('gymplan_v3_history', JSON.stringify(history)); }catch(e){} }
+async function savePlan(){ try{ localStorage.setItem('gymplan_v3_plan', JSON.stringify(plan)); }catch(e){} await cloudSave(plan,history); }
+async function saveHistory(){ try{ localStorage.setItem('gymplan_v3_history', JSON.stringify(history)); }catch(e){} await cloudSave(plan,history); }
 
 // ─── TABS ────────────────────────────────────────────────────────
 function showTab(t, btn){
@@ -761,7 +793,14 @@ function renderHistory(){
 }
 
 // ─── INIT ─────────────────────────────────────────────────────────
-renderHistory();
+(async()=>{
+  const data = await cloudLoad();
+  if(data){
+    if(data.plan) plan=data.plan;
+    if(data.history) history=data.history;
+  }
+  renderHistory();
+})();
 </script>
 </body>
 </html>
